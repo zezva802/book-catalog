@@ -1,6 +1,7 @@
 using BookCatalog.Application.Abstractions;
 using BookCatalog.Application.Services;
 using BookCatalog.Domain.Entities;
+using BookCatalog.Application.Exceptions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -9,11 +10,12 @@ namespace BookCatalog.Application.Tests.Services;
 public class BookServiceTests
 {
     private readonly IBookRepository _repository = Substitute.For<IBookRepository>();
+    private readonly IAuthorRepository _authorRepository = Substitute.For<IAuthorRepository>();
     private readonly BookService _sut;
 
     public BookServiceTests()
     {
-        _sut = new BookService(_repository, NullLogger<BookService>.Instance);
+        _sut = new BookService(_repository, _authorRepository, NullLogger<BookService>.Instance);
     }
 
     [Fact]
@@ -98,6 +100,20 @@ public class BookServiceTests
         var result = await _sut.DeleteAsync(1, CancellationToken.None);
 
         Assert.True(result);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenAuthorDoesNotExist_ThrowsAndDoesNotSave()
+    {
+        var book = CreateBook();
+        book.BookAuthors.Add(new BookAuthor { AuthorId = 99, Position = 1 });
+        _authorRepository.GetExistingIdsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>())
+            .Returns(new List<int>());
+
+        var ex = await Assert.ThrowsAsync<UnknownAuthorsException>(() => _sut.CreateAsync(book, CancellationToken.None));
+
+        Assert.Equal(new[] { 99 }, ex.MissingIds);
+        await _repository.DidNotReceive().CreateAsync(Arg.Any<Book>(), Arg.Any<CancellationToken>());
     }
 
     private static Book CreateBook(int id = 0) => new() { Id = id, Title = "Vepkhistkaosani", Year = 1200 };
