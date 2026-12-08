@@ -11,13 +11,11 @@ public class Book
     /// </summary>
     public required string Title { get; set; }
 
-    /// <summary>
-    /// (Optional) Author of the work.
-    /// </summary>
-    public string? Author { get; set; }
 
     /// <summary>
     /// (Optional) Year the work was written. Negative numbers are BCE.
     /// </summary>
     public int? Year { get; set; }
+
+    public List<BookAuthor> BookAuthors {get; set;} = [];
 }
