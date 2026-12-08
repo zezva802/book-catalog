@@ -9,6 +9,12 @@ public class BookCatalogDbContext(DbContextOptions<BookCatalogDbContext> options
 
     public DbSet<Author> Authors => Set<Author>();
 
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Copy> Copies => Set<Copy>();
+
+    public DbSet<Loan> Loans => Set<Loan>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BookCatalogDbContext).Assembly);
