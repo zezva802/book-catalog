@@ -11,11 +11,11 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
 {
     public async Task<Book?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await db.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        return await BooksWithAuthors.FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
     } 
 
     public async Task<PagedResult<Book>> ListAsync(BookListQuery query, CancellationToken cancellationToken = default){
-        IQueryable<Book> books = ApplyFilters(db.Books.AsNoTracking(), query);
+        IQueryable<Book> books = ApplyFilters(BooksWithAuthors, query);
 
         var totalCount = await books.CountAsync(cancellationToken);
 
@@ -32,7 +32,7 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
     {
         db.Books.Add(book);
         await db.SaveChangesAsync(cancellationToken);
-        return book;
+        return (await GetByIdAsync(book.Id, cancellationToken))!;
     }
 
     public async Task<bool> UpdateAsync(Book book, CancellationToken cancellationToken = default)
@@ -74,4 +74,7 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
 
         return books;
     }
+
+    private IQueryable<Book> BooksWithAuthors =>
+        db.Books.Include(b => b.BookAuthors).ThenInclude(ba => ba.Author).AsNoTracking();
 }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using BookCatalog.Application.Exceptions;
 
 namespace BookCatalog.Api.ErrorHandling;
 
@@ -19,6 +20,25 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
             _logger.LogInformation("Client aborted {Method} {Path}. TraceId: {TraceId}", httpContext.Request.Method, httpContext.Request.Path, traceId);
+            return true;
+        }
+
+        if (exception is UnknownAuthorsException unknownAuthors)
+        {
+            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
+                httpContext.Request.Method, httpContext.Request.Path, unknownAuthors.Message, traceId);
+
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            var validationProblem = new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["AuthorIds"] = [unknownAuthors.Message]
+            })
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Extensions = { ["traceId"] = traceId }
+            };
+            await httpContext.Response.WriteAsJsonAsync(
+                validationProblem, options: null, contentType: "application/problem+json", cancellationToken);
             return true;
         }
 
