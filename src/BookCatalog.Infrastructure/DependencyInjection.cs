@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddDbContext<BookCatalogDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IBookRepository, EfBookRepository>();
         services.AddScoped<IAuthorRepository, EfAuthorRepository>();
+        services.AddScoped<IUserRepository, EfUserRepository>();
 
         return services;
     }

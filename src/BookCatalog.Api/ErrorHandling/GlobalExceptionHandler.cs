@@ -42,6 +42,23 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is DuplicateEmailException duplicateEmail)
+        {
+            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
+                httpContext.Request.Method, httpContext.Request.Path, duplicateEmail.Message, traceId);
+
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            var conflict = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = duplicateEmail.Message,
+                Extensions = { ["traceId"] = traceId }
+            };
+            await httpContext.Response.WriteAsJsonAsync(
+                conflict, options: null, contentType: "application/problem+json", cancellationToken);
+            return true;
+        }
+
         _logger.LogError(exception, "Unhandled exception for {Method} {Path}. TraceId: {TraceId}", httpContext.Request.Method, httpContext.Request.Path, traceId);
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
