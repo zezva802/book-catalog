@@ -48,6 +48,7 @@ public class BookService : IBookService
 
     public async Task<bool> UpdateAsync(Book book, CancellationToken cancellationToken)
     {
+        await EnsureAuthorsExistAsync(book, cancellationToken);
         var isUpdated = await _bookRepository.UpdateAsync(book, cancellationToken);
         if (!isUpdated)
         {

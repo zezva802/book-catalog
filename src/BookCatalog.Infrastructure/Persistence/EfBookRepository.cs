@@ -37,12 +37,29 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
 
     public async Task<bool> UpdateAsync(Book book, CancellationToken cancellationToken = default)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
         var rows = await db.Books.Where(b => b.Id == book.Id)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(b => b.Title, book.Title)
                 .SetProperty(b => b.Year, book.Year),
                 cancellationToken);
-        return rows > 0;
+        if (rows == 0)
+        {
+            return false;
+        }
+
+        await db.Set<BookAuthor>().Where(ba => ba.BookId == book.Id).ExecuteDeleteAsync(cancellationToken);
+
+        foreach (var link in book.BookAuthors)
+        {
+            link.BookId = book.Id;
+        }
+        db.Set<BookAuthor>().AddRange(book.BookAuthors);
+        await db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken= default)
