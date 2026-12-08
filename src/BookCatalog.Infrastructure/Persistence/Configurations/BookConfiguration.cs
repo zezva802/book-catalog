@@ -11,7 +11,6 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         builder.ToTable("Books", t =>
         {
             t.HasCheckConstraint("CK_Books_Title_NotEmpty", "LEN([Title]) > 0");
-            t.HasCheckConstraint("CK_Books_Author_Min2Chars", "LEN([Author]) >= 2");
             t.HasCheckConstraint("CK_Books_Year_MinValue", "[Year] >= -3500");
         });
 
@@ -19,6 +18,5 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         builder.HasKey(b => b.Id);
 
         builder.Property(b => b.Title).HasMaxLength(200);
-        builder.Property(b => b.Author).HasMaxLength(100);
     }
 }

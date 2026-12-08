@@ -40,7 +40,6 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
         var rows = await db.Books.Where(b => b.Id == book.Id)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(b => b.Title, book.Title)
-                .SetProperty(b => b.Author, book.Author)
                 .SetProperty(b => b.Year, book.Year),
                 cancellationToken);
         return rows > 0;
@@ -60,7 +59,7 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
 
         if (query.Author is not null)
         {
-            books = books.Where(b => b.Author != null && b.Author.Contains(query.Author));
+            books = books.Where(b => b.BookAuthors.Any(ba => ba.Author.Name.Contains(query.Author)));
         }
 
         if (query.YearFrom is not null)

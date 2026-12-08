@@ -23,7 +23,7 @@ public class BookRequestTests
     [Fact]
     public void Validate_WhenRequestIsValid_ReturnsNoErrors()
     {
-        var request = new BookRequest { Title = "Dune", Author = "Frank Herbert", Year = 1965 };
+        var request = new BookRequest { Title = "Dune", AuthorIds = [1,2], Year = 1965 };
 
         var results = Validate(request);
 
@@ -61,23 +61,23 @@ public class BookRequestTests
     }
 
     [Fact]
-    public void Validate_WhenAuthorIsWhiteSpace_ReturnsAuthorError()
+    public void Validate_WhenAuthorIdsRepeat_ReturnsAuthorIdsError()
     {
-        var request = new BookRequest { Title = "a", Author = "   " };
+        var request = new BookRequest { Title = "a", AuthorIds = [1,1] };
 
         var results = Validate(request);
 
-        Assert.Contains(results, r => r.MemberNames.Contains(nameof(BookRequest.Author)));
+        Assert.Contains(results, r => r.MemberNames.Contains(nameof(BookRequest.AuthorIds)));
     }
 
     [Fact]
-    public void Validate_WhenAuthorIsTooShort_ReturnsAuthorError()
+    public void Validate_WhenAuthorIdsNotPositive_ReturnsAuthorIdsError()
     {
-        var request = new BookRequest { Title = "a", Author = "a" };
+        var request = new BookRequest { Title = "a", AuthorIds = [0] };
 
         var results = Validate(request);
 
-        Assert.Contains(results, r => r.MemberNames.Contains(nameof(BookRequest.Author)));
+        Assert.Contains(results, r => r.MemberNames.Contains(nameof(BookRequest.AuthorIds)));
     }
 
     [Fact]

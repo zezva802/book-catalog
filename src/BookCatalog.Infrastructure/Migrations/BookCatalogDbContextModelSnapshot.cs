@@ -21,7 +21,7 @@ namespace BookCatalog.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("BookCatalog.Domain.Entities.Book", b =>
+            modelBuilder.Entity("BookCatalog.Domain.Entities.Author", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -29,9 +29,26 @@ namespace BookCatalog.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Author")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Authors", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Author_Name_Min2Chars", "LEN([Name]) >= 2");
+                        });
+                });
+
+            modelBuilder.Entity("BookCatalog.Domain.Entities.Book", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -45,12 +62,58 @@ namespace BookCatalog.Infrastructure.Migrations
 
                     b.ToTable("Books", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Books_Author_Min2Chars", "LEN([Author]) >= 2");
-
                             t.HasCheckConstraint("CK_Books_Title_NotEmpty", "LEN([Title]) > 0");
 
                             t.HasCheckConstraint("CK_Books_Year_MinValue", "[Year] >= -3500");
                         });
+                });
+
+            modelBuilder.Entity("BookCatalog.Domain.Entities.BookAuthor", b =>
+                {
+                    b.Property<int>("AuthorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("AuthorId", "BookId");
+
+                    b.HasIndex("BookId", "Position")
+                        .IsUnique();
+
+                    b.ToTable("BookAuthors", (string)null);
+                });
+
+            modelBuilder.Entity("BookCatalog.Domain.Entities.BookAuthor", b =>
+                {
+                    b.HasOne("BookCatalog.Domain.Entities.Author", "Author")
+                        .WithMany("BookAuthors")
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookCatalog.Domain.Entities.Book", "Book")
+                        .WithMany("BookAuthors")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("BookCatalog.Domain.Entities.Author", b =>
+                {
+                    b.Navigation("BookAuthors");
+                });
+
+            modelBuilder.Entity("BookCatalog.Domain.Entities.Book", b =>
+                {
+                    b.Navigation("BookAuthors");
                 });
 #pragma warning restore 612, 618
         }
