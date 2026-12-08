@@ -76,11 +76,13 @@ public class BooksController : ControllerBase
     {
         var book = request.ToEntity(id);
         var isUpdated = await _bookService.UpdateAsync(book, cancellationToken);
-        if (isUpdated)
+        if (!isUpdated)
         {
-            return Ok(book.ToResponse());
+            return NotFound();
         }
-        return NotFound();
+
+        var updated = await _bookService.GetByIdAsync(id, cancellationToken);
+        return Ok(updated!.ToResponse());
     }
 
     /// <summary>
