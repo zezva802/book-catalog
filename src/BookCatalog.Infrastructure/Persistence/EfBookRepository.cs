@@ -67,6 +67,11 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
         return await db.Books.Where(b => b.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
     }
 
+    public async Task<bool> ExistsAsync(int bookId, CancellationToken cancellationToken = default)
+    {
+        return await db.Books.AnyAsync(b => b.Id == bookId, cancellationToken);
+    }
+
     private static IQueryable<Book> ApplyFilters(IQueryable<Book> books, BookListQuery query)
     {
         if (query.Title is not null)

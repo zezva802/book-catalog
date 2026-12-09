@@ -11,4 +11,6 @@ public interface IBookRepository
     Task<Book> CreateAsync(Book book, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(Book book, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken=default);
 }
