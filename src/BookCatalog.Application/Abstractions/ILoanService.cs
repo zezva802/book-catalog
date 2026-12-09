@@ -1,0 +1,10 @@
+using BookCatalog.Domain.Entities;
+
+namespace BookCatalog.Application.Abstractions;
+
+public interface ILoanService
+{
+    Task<Loan> BorrowAsync(int copyId, int userId, CancellationToken cancellationToken=default);
+
+    Task<Loan?> GetByIdAsync(int id, CancellationToken cancellationToken=default);
+}
