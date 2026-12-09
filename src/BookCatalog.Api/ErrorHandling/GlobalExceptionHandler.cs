@@ -59,6 +59,42 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is CopyAlreadyBorrowedException copyAlreadyBorrowed)
+        {
+            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
+                httpContext.Request.Method, httpContext.Request.Path, copyAlreadyBorrowed.Message, traceId);
+            
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            var conflict = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = copyAlreadyBorrowed.Message,
+                Extensions = { ["traceId"] = traceId }
+            };
+            await httpContext.Response.WriteAsJsonAsync(
+                conflict, options: null, contentType: "application/problem+json", cancellationToken);
+            return true;
+        }
+
+        if (exception is ReferenceNotFoundException referenceNotFound)
+        {
+            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
+                httpContext.Request.Method, httpContext.Request.Path, referenceNotFound.Message, traceId);
+            
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            var validationProblem = new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                [referenceNotFound.Field] = [referenceNotFound.Message] 
+            })
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Extensions = { ["traceId"] = traceId }
+            };
+            await httpContext.Response.WriteAsJsonAsync(
+                validationProblem, options: null, contentType: "application/problem+json", cancellationToken);
+            return true;
+        }
+
         _logger.LogError(exception, "Unhandled exception for {Method} {Path}. TraceId: {TraceId}", httpContext.Request.Method, httpContext.Request.Path, traceId);
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;

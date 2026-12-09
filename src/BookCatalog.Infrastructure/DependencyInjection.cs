@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthorRepository, EfAuthorRepository>();
         services.AddScoped<IUserRepository, EfUserRepository>();
         services.AddScoped<ICopyRepository, EfCopyRepository>();
+        services.AddScoped<ILoanRepository, EfLoanRepository>();
 
         return services;
     }

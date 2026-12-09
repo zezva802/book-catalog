@@ -26,4 +26,9 @@ internal sealed class EfUserRepository(BookCatalogDbContext db): IUserRepository
         }
         return user;
     }
+
+    public async Task<bool> ExistsAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await db.Users.AnyAsync(u => u.Id == userId, cancellationToken);
+    }
 }

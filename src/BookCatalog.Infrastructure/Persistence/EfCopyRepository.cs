@@ -25,4 +25,9 @@ internal sealed class EfCopyRepository(BookCatalogDbContext db): ICopyRepository
                     !db.Loans.Any(l => l.CopyId == c.Id && l.ReturnedAt == null)
                 )).ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> ExistsAsync(int copyId, CancellationToken cancellationToken = default)
+    {
+        return await db.Copies.AnyAsync(c => c.Id == copyId, cancellationToken);
+    }
 }
