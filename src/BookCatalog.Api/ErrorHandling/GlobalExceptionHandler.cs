@@ -23,106 +23,48 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             return true;
         }
 
-        if (exception is UnknownAuthorsException unknownAuthors)
+        if (exception is AppException appException)
         {
             _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
-                httpContext.Request.Method, httpContext.Request.Path, unknownAuthors.Message, traceId);
-
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-            var validationProblem = new ValidationProblemDetails(new Dictionary<string, string[]>
-            {
-                ["AuthorIds"] = [unknownAuthors.Message]
-            })
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Extensions = { ["traceId"] = traceId }
-            };
-            await httpContext.Response.WriteAsJsonAsync(
-                validationProblem, options: null, contentType: "application/problem+json", cancellationToken);
-            return true;
-        }
-
-        if (exception is DuplicateEmailException duplicateEmail)
-        {
-            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
-                httpContext.Request.Method, httpContext.Request.Path, duplicateEmail.Message, traceId);
-
-            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
-            var conflict = new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = duplicateEmail.Message,
-                Extensions = { ["traceId"] = traceId }
-            };
-            await httpContext.Response.WriteAsJsonAsync(
-                conflict, options: null, contentType: "application/problem+json", cancellationToken);
-            return true;
-        }
-
-        if (exception is CopyAlreadyBorrowedException copyAlreadyBorrowed)
-        {
-            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
-                httpContext.Request.Method, httpContext.Request.Path, copyAlreadyBorrowed.Message, traceId);
+                httpContext.Request.Method, httpContext.Request.Path, appException.Message, traceId);
             
-            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
-            var conflict = new ProblemDetails
+            ProblemDetails problem = appException.Kind switch
             {
-                Status = StatusCodes.Status409Conflict,
-                Title = copyAlreadyBorrowed.Message,
-                Extensions = { ["traceId"] = traceId }
+                ErrorKind.Validation => new ValidationProblemDetails(new Dictionary<string, string[]>
+                {
+                    [appException.Field ?? "request"] = [appException.Message]
+                })
+                {
+                    Status = StatusCodes.Status400BadRequest
+                },
+                ErrorKind.Conflict => new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = appException.Message
+                },
+                _ => throw new UnreachableException($"Unmapped error kind {appException.Kind}")
             };
-            await httpContext.Response.WriteAsJsonAsync(
-                conflict, options: null, contentType: "application/problem+json", cancellationToken);
-            return true;
-        }
 
-        if (exception is LoanAlreadyReturnedException loanAlreadyReturned)
-        {
-            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
-                httpContext.Request.Method, httpContext.Request.Path, loanAlreadyReturned.Message, traceId);
-            
-            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
-            var conflict = new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = loanAlreadyReturned.Message,
-                Extensions = {["traceId"] = traceId}
-            };
-            await httpContext.Response.WriteAsJsonAsync(
-                conflict, options: null, contentType: "application/problem+json", cancellationToken);
-            return true;
-        }
+            problem.Extensions["traceId"] = traceId;
 
-        if (exception is ReferenceNotFoundException referenceNotFound)
-        {
-            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
-                httpContext.Request.Method, httpContext.Request.Path, referenceNotFound.Message, traceId);
-            
-            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-            var validationProblem = new ValidationProblemDetails(new Dictionary<string, string[]>
-            {
-                [referenceNotFound.Field] = [referenceNotFound.Message] 
-            })
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Extensions = { ["traceId"] = traceId }
-            };
+            httpContext.Response.StatusCode = problem.Status!.Value;
             await httpContext.Response.WriteAsJsonAsync(
-                validationProblem, options: null, contentType: "application/problem+json", cancellationToken);
+                problem, problem.GetType(), options: null, contentType: "application/problem+json", cancellationToken
+            );
             return true;
         }
 
         _logger.LogError(exception, "Unhandled exception for {Method} {Path}. TraceId: {TraceId}", httpContext.Request.Method, httpContext.Request.Path, traceId);
 
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        var problem = new ProblemDetails
+        var unexpected = new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
             Title = "An unexpected error occurred.",
             Extensions = { ["traceId"] = traceId }
         };
         await httpContext.Response.WriteAsJsonAsync(
-            problem, options: null, contentType: "application/problem+json", cancellationToken
+            unexpected, options: null, contentType: "application/problem+json", cancellationToken
         );
 
         return true;

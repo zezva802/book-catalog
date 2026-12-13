@@ -1,7 +1,9 @@
 using BookCatalog.Application.Abstractions;
 using BookCatalog.Application.Common;
+using BookCatalog.Application.Exceptions;
 using BookCatalog.Application.Queries;
 using BookCatalog.Domain.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -64,7 +66,14 @@ internal sealed class EfBookRepository(BookCatalogDbContext db): IBookRepository
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken= default)
     {
-        return await db.Books.Where(b => b.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+        try
+        {
+            return await db.Books.Where(b => b.Id == id).ExecuteDeleteAsync(cancellationToken) > 0;
+        }
+        catch(SqlException ex) when (ex.Number == 547)
+        {
+            throw new BookHasCopiesException(id);
+        }
     }
 
     public async Task<bool> ExistsAsync(int bookId, CancellationToken cancellationToken = default)
