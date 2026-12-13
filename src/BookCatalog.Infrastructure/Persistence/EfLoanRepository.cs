@@ -24,6 +24,18 @@ internal sealed class EfLoanRepository(BookCatalogDbContext db): ILoanRepository
 
     public async Task<Loan?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await db.Loans.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        return await db.Loans.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> ReturnAsync(int id, DateTimeOffset returnedAt, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Loans.Where(l => l.Id == id && l.ReturnedAt == null).AsNoTracking()
+                    .ExecuteUpdateAsync(s => s.SetProperty(l => l.ReturnedAt, returnedAt), cancellationToken);
+        return rows > 0;
+    }
+
+    public async Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return await db.Loans.AnyAsync(l => l.Id == id, cancellationToken);
     }
 }

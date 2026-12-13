@@ -76,6 +76,23 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is LoanAlreadyReturnedException loanAlreadyReturned)
+        {
+            _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
+                httpContext.Request.Method, httpContext.Request.Path, loanAlreadyReturned.Message, traceId);
+            
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            var conflict = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = loanAlreadyReturned.Message,
+                Extensions = {["traceId"] = traceId}
+            };
+            await httpContext.Response.WriteAsJsonAsync(
+                conflict, options: null, contentType: "application/problem+json", cancellationToken);
+            return true;
+        }
+
         if (exception is ReferenceNotFoundException referenceNotFound)
         {
             _logger.LogInformation("Rejected {Method} {Path}: {Reason}. TraceId: {TraceId}",
