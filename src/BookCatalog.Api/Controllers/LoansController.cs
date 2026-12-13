@@ -51,4 +51,30 @@ public class LoansController: ControllerBase
         return Ok(loan.ToResponse());
     }
 
+    [HttpGet("/api/users/{userId:int}/loans")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<LoanResponse>>> ListByUser(int userId, CancellationToken cancellationToken)
+    {
+        var loans = await _loanService.ListByUserAsync(userId,cancellationToken);
+        if(loans is null)
+        {
+            return NotFound();
+        }
+        return Ok(loans.Select(l => l.ToResponse()).ToList());
+    }
+
+    [HttpGet("/api/copies/{copyId:int}/loans")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<LoanResponse>>> ListByCopy(int copyId, CancellationToken cancellationToken)
+    {
+        var loans = await _loanService.ListByCopyAsync(copyId, cancellationToken);
+        if(loans is null)
+        {
+            return NotFound();
+        }
+        return Ok(loans.Select(l => l.ToResponse()).ToList());
+    }
+
 }

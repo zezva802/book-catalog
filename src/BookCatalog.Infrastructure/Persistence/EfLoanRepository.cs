@@ -29,7 +29,7 @@ internal sealed class EfLoanRepository(BookCatalogDbContext db): ILoanRepository
 
     public async Task<bool> ReturnAsync(int id, DateTimeOffset returnedAt, CancellationToken cancellationToken = default)
     {
-        var rows = await db.Loans.Where(l => l.Id == id && l.ReturnedAt == null).AsNoTracking()
+        var rows = await db.Loans.Where(l => l.Id == id && l.ReturnedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(l => l.ReturnedAt, returnedAt), cancellationToken);
         return rows > 0;
     }
@@ -37,5 +37,15 @@ internal sealed class EfLoanRepository(BookCatalogDbContext db): ILoanRepository
     public async Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
     {
         return await db.Loans.AnyAsync(l => l.Id == id, cancellationToken);
+    }
+
+    public async Task<List<Loan>> ListByUserAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await db.Loans.Where(l => l.UserId == userId).OrderByDescending(l => l.BorrowedAt).ThenByDescending(l => l.Id).AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Loan>> ListByCopyAsync(int copyId, CancellationToken cancellationToken = default)
+    {
+        return await db.Loans.Where(l => l.CopyId == copyId).OrderByDescending(l => l.BorrowedAt).ThenByDescending(l => l.Id).AsNoTracking().ToListAsync(cancellationToken);
     }
 }

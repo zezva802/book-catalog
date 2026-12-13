@@ -62,4 +62,26 @@ public class LoanService : ILoanService
 
         throw new LoanAlreadyReturnedException(id);
     }
+
+    public async Task<List<Loan>?> ListByUserAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        if(!await _userRepository.ExistsAsync(userId, cancellationToken))
+        {
+            _logger.LogInformation("User {UserId} does not exist", userId);
+            return null;
+        }
+
+        return await _repository.ListByUserAsync(userId,cancellationToken);
+    }
+
+    public async Task<List<Loan>?> ListByCopyAsync(int copyId, CancellationToken cancellationToken = default)
+    {
+        if(!await _copyRepository.ExistsAsync(copyId, cancellationToken))
+        {
+            _logger.LogInformation("Copy {CopyId} does not exist", copyId);
+            return null;
+        }
+
+        return await _repository.ListByCopyAsync(copyId, cancellationToken);
+    }
 }
