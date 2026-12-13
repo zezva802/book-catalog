@@ -45,4 +45,21 @@ public class LoanService : ILoanService
         }
         return loan;
     }
+
+    public async Task<Loan?> ReturnAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if(await _repository.ReturnAsync(id, _timeProvider.GetUtcNow(), cancellationToken))
+        {
+            _logger.LogInformation("Loan {LoanId} returned", id);
+            return await _repository.GetByIdAsync(id,cancellationToken);
+        }
+
+        if(!await _repository.ExistsAsync(id, cancellationToken))
+        {
+            _logger.LogInformation("Loan {LoanId} not found", id);
+            return null;
+        }
+
+        throw new LoanAlreadyReturnedException(id);
+    }
 }

@@ -37,4 +37,18 @@ public class LoansController: ControllerBase
         return CreatedAtAction(nameof(Get), new { id = loan.Id }, loan.ToResponse());
     }
 
+    [HttpPost("{id:int}/return")]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<LoanResponse>> Return(int id, CancellationToken cancellationToken)
+    {
+        var loan = await _loanService.ReturnAsync(id, cancellationToken);
+        if(loan is null)
+        {
+            return NotFound();
+        }
+        return Ok(loan.ToResponse());
+    }
+
 }
