@@ -9,4 +9,8 @@ public interface ILoanRepository
     Task<bool> ReturnAsync(int id, DateTimeOffset returnedAt, CancellationToken cancellationToken=default);
 
     Task<bool> ExistsAsync(int id, CancellationToken cancellationToken=default);
+
+    Task<List<Loan>> ListByUserAsync(int userId, CancellationToken cancellationToken=default);
+
+    Task<List<Loan>> ListByCopyAsync(int copyId, CancellationToken cancellationToken=default);
 }

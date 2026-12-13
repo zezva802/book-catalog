@@ -9,4 +9,8 @@ public interface ILoanService
     Task<Loan?> GetByIdAsync(int id, CancellationToken cancellationToken=default);
 
     Task<Loan?> ReturnAsync(int id, CancellationToken cancellationToken=default);
+
+    Task<List<Loan>?> ListByUserAsync(int userId, CancellationToken cancellationToken=default);
+
+    Task<List<Loan>?> ListByCopyAsync(int copyId, CancellationToken cancellationToken=default); 
 }
